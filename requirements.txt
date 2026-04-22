@@ -1,0 +1,17 @@
+langchain
+langchain-community
+langchain-qdrant
+langchain-ollama
+pypdf
+ollama
+qdrant-client
+langgraph
+pydantic
+presidio-analyzer
+presidio-anonymizer
+spacy
+tavily-python
+streamlit
+ragas
+datasets
+pandas
