@@ -5,7 +5,7 @@ def compliance_node(state: AgentState):
     print("\n--- [AGENT B] PERFORMING LEGAL ANALYSIS ---")
     llm = ChatOllama(model="llama3", temperature=0)
     
-    context_str = "\n\n".join(state.get("context", []))
+    context_str = "\n\n".join(state.get("filtered_context", []))
     
     if not context_str:
         return {"conflicts": ["RESOLUSI: Tidak ada pasal relevan ditemukan.\nRISIKO: 0\nPASAL: Tidak ada"]}

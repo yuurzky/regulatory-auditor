@@ -10,7 +10,7 @@ class AuditReport(BaseModel):
 
 class AgentState(TypedDict):
     user_query: str
-    # Gunakan operator.add agar eksekusi paralel bisa menggabungkan list secara aman
     context: Annotated[list[str], operator.add]
+    filtered_context: list[str]  # <-- TAMBAHKAN INI (Tanpa operator.add agar bisa ditimpa)
     conflicts: list[str]
     final_report: dict

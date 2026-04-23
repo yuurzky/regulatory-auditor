@@ -5,7 +5,7 @@ from src.state import AgentState
 def reranker_node(state: AgentState):
     print("\n" + "-"*20)
     print("--- [AGENT RERANKER] ENTITY-MATCHING FILTER ---")
-    llm = ChatOllama(model="llama3", temperature=0)
+    llm = ChatOllama(model="llama3.2:1b", temperature=0)
     
     input_docs = state.get("context", [])
     context_str = "\n\n".join([f"<DOKUMEN_{i}>\n{c}\n</DOKUMEN_{i}>" for i, c in enumerate(input_docs)])
@@ -42,6 +42,6 @@ def reranker_node(state: AgentState):
     
     if "DATA TIDAK RELEVAN" in clean_output.upper():
         print("LOG: Reranker membuang semua dokumen.")
-        return {"context": []}
+        return {"filtered_context": []} # <-- UBAH INI
         
-    return {"context": [clean_output]}
+    return {"filtered_context": [clean_output]}

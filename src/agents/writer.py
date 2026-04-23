@@ -32,7 +32,12 @@ def writer_node(state: AgentState):
         "citations": list(set(citations))
     }
     
-    semantic_cache.save_to_cache(state["user_query"], final_report)
+    # Di bagian akhir writer_node
+    semantic_cache.save_to_cache(
+        state["user_query"], 
+        final_report, 
+        state.get("filtered_context", [])
+    )
 
     print("--- AUDIT PROCESS COMPLETED ---" + "\n" + "="*30)
     return {"final_report": final_report}

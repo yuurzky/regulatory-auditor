@@ -8,12 +8,14 @@ from src.agents import (
 from src.utils.privacy import privacy_tool
 from src.utils.cache import semantic_cache
 
-# --- NEW CACHE NODE ---
 def cache_node(state: AgentState):
-    print("\n--- [CACHE LAYER] CHECKING SEMANTIC CACHE ---")
-    cached_report = semantic_cache.check_cache(state["user_query"])
-    if cached_report:
-        return {"final_report": cached_report, "context": ["CACHE_HIT"]}
+    cached_data = semantic_cache.check_cache(state["user_query"])
+    if cached_data:
+        return {
+            "final_report": json.loads(cached_data["final_report"]),
+            "filtered_context": json.loads(cached_data["filtered_context"]),
+            "context": ["CACHE_HIT"]
+        }
     return {"context": []}
 
 def privacy_guard_node(state: AgentState):
@@ -24,14 +26,16 @@ def privacy_guard_node(state: AgentState):
 
 # --- ROUTING LOGIC ---
 def route_after_cache(state: AgentState):
-    # Jika context berisi flag cache, potong kompas langsung ke END
+    # Jika context berisi flag cache, langsung melompat ke END
     if "CACHE_HIT" in state.get("context", []):
-        return "end_process"
-    return "continue_search"
+        return END
+    
+    # Return langsung dalam bentuk list untuk memicu eksekusi PARALEL (Fan-Out)
+    return ["web_searcher", "researcher"]
 
 workflow = StateGraph(AgentState)
 
-# Pendaftaran Node
+# Pendaftaran Node (Pastikan semua node sudah di-add di sini sebelumnya)
 workflow.add_node("privacy_guard", privacy_guard_node)
 workflow.add_node("cache_layer", cache_node)
 workflow.add_node("web_searcher", web_search_node)
@@ -45,17 +49,13 @@ workflow.add_node("writer", writer_node)
 workflow.add_edge(START, "privacy_guard")
 workflow.add_edge("privacy_guard", "cache_layer")
 
-# Cek Cache: Jika Hit -> Selesai. Jika Miss -> Paralel Search
+# Cukup panggil fungsi routernya, LangGraph akan mengurus mapping list-nya
 workflow.add_conditional_edges(
     "cache_layer",
-    route_after_cache,
-    {
-        "end_process": END,
-        "continue_search": ["web_searcher", "researcher"] # Fan-out Paralel
-    }
+    route_after_cache
 )
 
-# Fan-in: Keduanya otomatis bergabung di reranker
+# Fan-in: Keduanya otomatis berjalan bersamaan dan bertemu di reranker
 workflow.add_edge("web_searcher", "reranker")
 workflow.add_edge("researcher", "reranker")
 

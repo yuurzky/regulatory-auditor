@@ -19,13 +19,10 @@ def web_search_node(state: AgentState):
         search = TavilySearchResults(max_results=3)
         search_results = search.invoke(state["user_query"])
         
-        web_context = "\n\n".join([
-            f"Source: {res['url']}\nContent: {res['content']}" 
-            for res in search_results
-        ])
+        web_context = "\n\n".join([f"Source: {res['url']}\nContent: {res['content']}" for res in search_results])
         
-        current_context = state.get("context", [])
-        return {"context": current_context + [f"WEB DATA:\n{web_context}"]}
+        # Cukup return data barunya saja, LangGraph akan menggabungkannya otomatis
+        return {"context": [f"WEB DATA:\n{web_context}"]}
     except Exception as e:
         print(f"Web Search Error: {e}")
-        return {"context": state.get("context", [])}
+        return {"context": []}
