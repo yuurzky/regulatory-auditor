@@ -1,45 +1,35 @@
 import re
-from langchain.schema import Document
+from langchain_core.documents import Document
 
 class LegalPrecisionSplitter:
     def __init__(self):
-        # Pattern untuk mendeteksi Pasal (case insensitive)
-        self.article_pattern = r'(?i)(Pasal\s+\d+)'
-        # Pattern untuk mendeteksi Ayat contoh: (1), (2), dst.
-        self.clause_pattern = r'\n\s*(\(\d+\))' 
+        # Regex yang tahan terhadap spasi berantakan dari ekstraksi PDF
+        self.article_pattern = r'(?i)\n\s*(Pasal\s+\d+)\s*\n'
 
     def split_legal_text(self, text):
-        articles = re.split(self.article_pattern, text)
+        # Normalisasi baris baru
+        text = "\n" + text.replace('\r\n', '\n') + "\n"
+        parts = re.split(self.article_pattern, text)
+        
         processed_docs = []
         
-        # Iterasi melompati hasil split (header, content, header, content...)
-        for i in range(1, len(articles), 2):
-            header = articles[i].strip()
-            content = articles[i+1] if i+1 < len(articles) else ""
-            article_num = re.search(r'\d+', header).group()
+        # Iterasi mulai dari index 1 karena index 0 adalah teks sebelum Pasal 1
+        for i in range(1, len(parts), 2):
+            header = parts[i].strip()
+            content = parts[i+1].strip() if i+1 < len(parts) else ""
             
-            # Split konten pasal menjadi ayat-ayat
-            clauses = re.split(self.clause_pattern, content)
+            # Ekstrak nomor pasal untuk metadata
+            match = re.search(r'\d+', header)
+            article_num = int(match.group()) if match else 0
             
-            if len(clauses) > 1:
-                # Jika ada ayat, gabungkan nomor ayat dengan teksnya
-                for j in range(1, len(clauses), 2):
-                    clause_num = clauses[j].strip()
-                    clause_text = clauses[j+1].strip() if j+1 < len(clauses) else ""
-                    full_text = f"{header} {clause_num}\n{clause_text}"
-                    
-                    processed_docs.append(Document(
-                        page_content=full_text,
-                        metadata={
-                            "article": int(article_num),
-                            "clause": clause_num,
-                            "type": "clause_level"
-                        }
-                    ))
-            else:
-                # Jika pasal tidak memiliki ayat (hanya satu paragraf)
+            # Filter pasal yang terlalu pendek/kosong karena error PDF
+            if len(content) > 10:
                 processed_docs.append(Document(
-                    page_content=f"{header}\n{content.strip()}",
-                    metadata={"article": int(article_num), "type": "article_level"}
+                    page_content=f"{header}\n{content}",
+                    metadata={
+                        "article": article_num,
+                        "section": "batang_tubuh"
+                    }
                 ))
+                
         return processed_docs

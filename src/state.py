@@ -1,4 +1,5 @@
-from typing import TypedDict, List
+from typing import TypedDict, List, Annotated
+import operator
 from pydantic import BaseModel, Field
 
 class AuditReport(BaseModel):
@@ -9,7 +10,7 @@ class AuditReport(BaseModel):
 
 class AgentState(TypedDict):
     user_query: str
-    context: List[str]
-    conflicts: List[str]
-    critic_feedback: str # Field baru
+    # Gunakan operator.add agar eksekusi paralel bisa menggabungkan list secara aman
+    context: Annotated[list[str], operator.add]
+    conflicts: list[str]
     final_report: dict
